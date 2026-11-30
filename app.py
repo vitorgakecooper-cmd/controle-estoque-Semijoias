@@ -7,6 +7,9 @@ import pandas as pd
 import pdfplumber
 import streamlit as st
 
+#parte de senhas
+import hmac
+
 st.set_page_config(
     page_title="Controle de Semijoias",
     page_icon="💎",
@@ -37,7 +40,39 @@ st.markdown("""
     </div>
 """, unsafe_allow_html=True)
 
+def verificar_senha():
+    """Mostra a tela de login e libera o app só com a senha correta."""
+    if st.session_state.get("autenticado"):
+        return True
 
+    st.subheader("Acesso restrito")
+
+    with st.form("login"):
+        senha = st.text_input("Senha", type="password")
+        entrou = st.form_submit_button("Entrar")
+
+    if entrou:
+        senha_correta = st.secrets.get("SENHA_APP", "")
+
+        if senha_correta and hmac.compare_digest(
+            senha.encode("utf-8"), senha_correta.encode("utf-8")
+        ):
+            st.session_state["autenticado"] = True
+            st.rerun()
+        else:
+            st.error("Senha incorreta.")
+
+    return False
+
+
+if not verificar_senha():
+    st.stop()
+
+with st.sidebar:
+    if st.button("Sair"):
+        st.session_state["autenticado"] = False
+        st.rerun()
+        
 # ======================================================================
 # CONFIGURAÇÕES (para ampliar o sistema, edite principalmente aqui)
 # ======================================================================
